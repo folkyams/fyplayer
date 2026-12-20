@@ -1,0 +1,20 @@
+[package]
+name = "fyplayer_native"
+version = "0.1.0"
+edition = "2021"
+description = "Low-overhead Rust native accelerator for FyPlayer Android TV (fuzzy search scoring, artwork dominant color extraction, filename parsing, sync fingerprinting)."
+license = "GPL-3.0-or-later"
+
+[lib]
+name = "fyplayer_native"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni = "0.21"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
