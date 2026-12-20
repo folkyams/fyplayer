@@ -11,8 +11,10 @@ command -v cargo-ndk >/dev/null 2>&1 || {
   exit 1
 }
 
+mkdir -p "${OUT_DIR}"
+cd "${SCRIPT_DIR}"
+
 cargo ndk \
-  --manifest-path "${SCRIPT_DIR}/Cargo.toml" \
   -t arm64-v8a \
   -t armeabi-v7a \
   -t x86_64 \
