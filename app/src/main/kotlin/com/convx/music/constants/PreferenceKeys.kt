@@ -1134,4 +1134,6 @@ val FyAllowedExtensionsKey = stringPreferencesKey("fyAllowedExtensions")
 val FyReadAheadBufferKbKey = intPreferencesKey("fyReadAheadBufferKb")
 val FyAutoFetchOnlineLyricsKey = booleanPreferencesKey("fyAutoFetchOnlineLyrics")
 val FyLastSyncTimestampKey = longPreferencesKey("fyLastSyncTimestamp")
+val FyLastFmApiKeyKey = stringPreferencesKey("fyLastFmApiKey")
+val FyLastFmSecretKey = stringPreferencesKey("fyLastFmSecret")
 

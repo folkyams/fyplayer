@@ -66,10 +66,14 @@ import com.convx.music.constants.FyAutoFetchOnlineLyricsKey
 import com.convx.music.constants.FyAutoSyncIntervalHoursKey
 import com.convx.music.constants.FyDynamicArtworkTintKey
 import com.convx.music.constants.FyEnableFtpBackendKey
+import com.convx.music.constants.FyLastFmApiKeyKey
+import com.convx.music.constants.FyLastFmSecretKey
 import com.convx.music.constants.FyReadAheadBufferKbKey
 import com.convx.music.constants.LastFMSessionKey
 import com.convx.music.constants.LastFMUseNowPlaying
 import com.convx.music.constants.LastFMUsernameKey
+import com.convx.music.constants.ListenBrainzEnabledKey
+import com.convx.music.constants.ListenBrainzTokenKey
 import com.convx.music.constants.PureBlackKey
 import com.convx.music.constants.ScrobbleDelayPercentKey
 import com.convx.music.constants.ScrobbleDelaySecondsKey
@@ -79,6 +83,7 @@ import com.convx.music.core.updater.UpdatePhase
 import com.convx.music.native.FyNativeAccelerator
 import com.convx.music.network.NetworkSyncWorker
 import com.convx.music.ui.screens.settings.DarkMode
+import com.convx.music.ui.screens.settings.ListenBrainzManager
 import com.convx.music.utils.NetworkLibraryImporter
 import com.convx.music.utils.rememberPreference
 import com.convx.music.viewmodels.NetworkStorageViewModel
@@ -95,7 +100,7 @@ enum class TvSettingsCategory(val label: String, val icon: ImageVector) {
     LIBRARY_SYNC("Library & Sync", Icons.Rounded.Sync),
     PLAYBACK_EQ("Playback & Equalizer", Icons.Rounded.Equalizer),
     LYRICS("Lyrics", Icons.Rounded.Lyrics),
-    SCROBBLING("Scrobbling (Last.fm)", Icons.Rounded.Album),
+    SCROBBLING("Scrobbling", Icons.Rounded.Album),
     APPEARANCE("Appearance & Themes", Icons.Rounded.Palette),
     UPDATES("Updates & About", Icons.Rounded.SystemUpdate),
 }
@@ -525,83 +530,186 @@ private fun LyricsPane(palette: TvPalette, onOpenLyricsSettings: () -> Unit) {
 private fun LastFmPane(palette: TvPalette) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+
+    // ListenBrainz (free, zero API key required)
+    val (lbEnabled, setLbEnabled) = rememberPreference(ListenBrainzEnabledKey, false)
+    val (lbTokenSaved, setLbTokenSaved) = rememberPreference(ListenBrainzTokenKey, "")
+    var lbTokenInput by remember(lbTokenSaved) { mutableStateOf(lbTokenSaved) }
+    var lbStatus by remember { mutableStateOf<String?>(null) }
+
+    // Last.fm (supports built-in BuildConfig keys OR user-supplied API Key + Secret)
     var username by rememberPreference(LastFMUsernameKey, "")
     var session by rememberPreference(LastFMSessionKey, "")
+    val (customApiKey, setCustomApiKey) = rememberPreference(FyLastFmApiKeyKey, "")
+    val (customSecret, setCustomSecret) = rememberPreference(FyLastFmSecretKey, "")
     val (scrobbleEnabled, setScrobbleEnabled) = rememberPreference(EnableLastFMScrobblingKey, false)
     val (nowPlaying, setNowPlaying) = rememberPreference(LastFMUseNowPlaying, true)
     val (delayPercent, setDelayPercent) = rememberPreference(ScrobbleDelayPercentKey, LastFM.DEFAULT_SCROBBLE_DELAY_PERCENT)
     val (delaySeconds, setDelaySeconds) = rememberPreference(ScrobbleDelaySecondsKey, 240)
 
+    var apiKeyInput by remember(customApiKey) { mutableStateOf(customApiKey) }
+    var secretInput by remember(customSecret) { mutableStateOf(customSecret) }
     var inputUser by remember { mutableStateOf(username) }
     var inputPass by remember { mutableStateOf("") }
     var loginMsg by remember { mutableStateOf<String?>(null) }
 
-    PaneHeading("Scrobbling (Last.fm)", "Track plays across SMB, Navidrome, WebDAV, and FTP libraries.", palette)
-
-    if (session.isNotBlank()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(palette.surfaceElevated, RoundedCornerShape(14.dp))
-                .padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("Signed in as $username", fontFamily = FyInterFont, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = palette.textPrimary)
-                Text("Last.fm session active", fontFamily = FyInterFont, fontSize = 12.sp, color = Color(0xFF22C55E))
-            }
-            SettingsPillButton("Log out", false, palette) {
-                session = ""
-                LastFM.sessionKey = null
-            }
+    fun applyLastFmKeys(): Boolean {
+        val k = apiKeyInput.trim().ifEmpty { BuildConfig.LASTFM_API_KEY }
+        val s = secretInput.trim().ifEmpty { BuildConfig.LASTFM_SECRET }
+        if (k.isBlank() || s.isBlank()) {
+            loginMsg = "Enter a Last.fm API Key and Secret first (or use ListenBrainz above — no key needed)."
+            return false
         }
-    } else {
-        OutlinedTextField(inputUser, { inputUser = it }, label = { Text("Last.fm username") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        setCustomApiKey(apiKeyInput.trim())
+        setCustomSecret(secretInput.trim())
+        LastFM.initialize(k, s)
+        return true
+    }
+
+    PaneHeading("Scrobbling", "Track plays with ListenBrainz (no API key needed) or Last.fm.", palette)
+
+    // --- ListenBrainz Section ---
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(palette.surfaceElevated, RoundedCornerShape(16.dp))
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("ListenBrainz  •  Free, no API key required", fontFamily = FyInterFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = palette.textPrimary)
+        Text("Get your free User Token from listenbrainz.org/settings/ and paste it below.", fontFamily = FyInterFont, fontSize = 12.sp, color = palette.textSecondary)
+        SettingsToggleRow(
+            title = "Enable ListenBrainz scrobbling",
+            subtitle = "Submits Now Playing and finished listens automatically.",
+            checked = lbEnabled,
+            palette = palette,
+            onCheckedChange = setLbEnabled,
+        )
         OutlinedTextField(
-            inputPass, { inputPass = it },
-            label = { Text("Password") },
+            value = lbTokenInput,
+            onValueChange = { lbTokenInput = it },
+            label = { Text("ListenBrainz User Token") },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             modifier = Modifier.fillMaxWidth(),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SettingsPillButton("Sign in (Mobile Auth)", true, palette) {
-                scope.launch(Dispatchers.IO) {
-                    LastFM.getMobileSession(inputUser.trim(), inputPass).onSuccess { auth ->
-                        username = auth.session.name
-                        session = auth.session.key
-                        LastFM.sessionKey = auth.session.key
-                        loginMsg = "Signed in!"
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            SettingsPillButton("Save & Verify", true, palette) {
+                val clean = lbTokenInput.trim()
+                lbStatus = "Verifying…"
+                scope.launch {
+                    ListenBrainzManager.validateToken(clean).onSuccess { lbUser ->
+                        setLbTokenSaved(clean)
+                        setLbEnabled(true)
+                        lbStatus = "Connected as $lbUser"
                     }.onFailure { err ->
-                        loginMsg = err.message ?: "Login failed"
+                        lbStatus = "Failed: ${err.message ?: "invalid token"}"
                     }
                 }
             }
-            SettingsPillButton("Web OAuth Login", false, palette) {
-                scope.launch(Dispatchers.IO) {
-                    LastFM.getToken().onSuccess { resp ->
-                        val url = LastFM.getAuthUrl(resp.token)
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        }
-                        loginMsg = "Approve access in browser, then return."
-                    }.onFailure { loginMsg = it.message }
+            if (lbTokenSaved.isNotBlank()) {
+                SettingsPillButton("Remove token", false, palette) {
+                    setLbTokenSaved("")
+                    setLbEnabled(false)
+                    lbTokenInput = ""
+                    lbStatus = "Token removed."
                 }
             }
         }
-        loginMsg?.let { Text(it, fontFamily = FyInterFont, fontSize = 13.sp, color = palette.accent) }
+        lbStatus?.let { Text(it, fontFamily = FyInterFont, fontSize = 13.sp, color = palette.accent) }
     }
 
-    SettingsToggleRow("Enable scrobbling", "Submit played tracks to Last.fm automatically.", scrobbleEnabled, palette, setScrobbleEnabled)
-    SettingsToggleRow("Update Now Playing", "Show current track live on your Last.fm profile.", nowPlaying, palette, setNowPlaying)
+    // --- Last.fm Section ---
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(palette.surfaceElevated, RoundedCornerShape(16.dp))
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Last.fm", fontFamily = FyInterFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = palette.textPrimary)
 
-    Text("Scrobble threshold", fontFamily = FyInterFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = palette.textPrimary)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(0.25f to "25%", 0.50f to "50%", 0.75f to "75%").forEach { (pct, label) ->
-            SettingsPillButton(label, delayPercent == pct, palette) { setDelayPercent(pct) }
+        if (session.isNotBlank()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Signed in as $username", fontFamily = FyInterFont, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = palette.textPrimary)
+                    Text("Last.fm session active", fontFamily = FyInterFont, fontSize = 12.sp, color = Color(0xFF22C55E))
+                }
+                SettingsPillButton("Log out", false, palette) {
+                    session = ""
+                    LastFM.sessionKey = null
+                }
+            }
+        } else {
+            Text(
+                if (BuildConfig.LASTFM_API_KEY.isNotBlank() && BuildConfig.LASTFM_SECRET.isNotBlank())
+                    "Built-in API keys detected — enter your username & password, or override with your own keys below."
+                else
+                    "Enter your Last.fm API Key & Secret (last.fm/api/account/create) to sign in.",
+                fontFamily = FyInterFont,
+                fontSize = 12.sp,
+                color = palette.textSecondary,
+            )
+            OutlinedTextField(apiKeyInput, { apiKeyInput = it }, label = { Text("Last.fm API Key (optional if built-in)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(
+                secretInput, { secretInput = it },
+                label = { Text("Last.fm Shared Secret (optional if built-in)") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(inputUser, { inputUser = it }, label = { Text("Last.fm username") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(
+                inputPass, { inputPass = it },
+                label = { Text("Password") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SettingsPillButton("Sign in (Mobile Auth)", true, palette) {
+                    if (!applyLastFmKeys()) return@SettingsPillButton
+                    scope.launch(Dispatchers.IO) {
+                        LastFM.getMobileSession(inputUser.trim(), inputPass).onSuccess { auth ->
+                            username = auth.session.name
+                            session = auth.session.key
+                            LastFM.sessionKey = auth.session.key
+                            loginMsg = "Signed in as ${auth.session.name}!"
+                        }.onFailure { err ->
+                            loginMsg = err.message ?: "Login failed"
+                        }
+                    }
+                }
+                SettingsPillButton("Web OAuth Login", false, palette) {
+                    if (!applyLastFmKeys()) return@SettingsPillButton
+                    scope.launch(Dispatchers.IO) {
+                        LastFM.getToken().onSuccess { resp ->
+                            val url = LastFM.getAuthUrl(resp.token)
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            }
+                            loginMsg = "Approve access in browser, then return."
+                        }.onFailure { loginMsg = it.message }
+                    }
+                }
+            }
+            loginMsg?.let { Text(it, fontFamily = FyInterFont, fontSize = 13.sp, color = palette.accent) }
         }
-        SettingsPillButton("4 min cap", delaySeconds == 240, palette) { setDelaySeconds(240) }
+
+        SettingsToggleRow("Enable Last.fm scrobbling", "Submit played tracks to Last.fm automatically.", scrobbleEnabled, palette, setScrobbleEnabled)
+        SettingsToggleRow("Update Now Playing", "Show current track live on your Last.fm profile.", nowPlaying, palette, setNowPlaying)
+
+        Text("Scrobble threshold", fontFamily = FyInterFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = palette.textPrimary)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(0.25f to "25%", 0.50f to "50%", 0.75f to "75%").forEach { (pct, label) ->
+                SettingsPillButton(label, delayPercent == pct, palette) { setDelayPercent(pct) }
+            }
+            SettingsPillButton("4 min cap", delaySeconds == 240, palette) { setDelaySeconds(240) }
+        }
     }
 }
 

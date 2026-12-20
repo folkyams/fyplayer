@@ -210,9 +210,11 @@ class App : Application(), SingletonImageLoader.Factory {
                 ?: "en"
         )
 
+        val customLastFmKey = settings[com.convx.music.constants.FyLastFmApiKeyKey].orEmpty().trim()
+        val customLastFmSecret = settings[com.convx.music.constants.FyLastFmSecretKey].orEmpty().trim()
         LastFM.initialize(
-            apiKey = BuildConfig.LASTFM_API_KEY.takeIf { it.isNotEmpty() } ?: "",
-            secret = BuildConfig.LASTFM_SECRET.takeIf { it.isNotEmpty() } ?: ""
+            apiKey = customLastFmKey.ifEmpty { BuildConfig.LASTFM_API_KEY },
+            secret = customLastFmSecret.ifEmpty { BuildConfig.LASTFM_SECRET },
         )
 
         if (settings[ProxyEnabledKey] == true) {

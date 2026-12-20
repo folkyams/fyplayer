@@ -40,7 +40,7 @@ object ListenBrainzManager {
                     artistNames,
                 )}\",\"track_name\":\"${escapeJson(
                     title,
-                )}\",${releasePart}\"additional_info\":{\"duration_ms\":$durationMs,\"position_ms\":$positionMs,\"submission_client\":\"Convx Music\",\"submission_client_version\":\"1.5\"}}}"
+                )}\",${releasePart}\"additional_info\":{\"duration_ms\":$durationMs,\"position_ms\":$positionMs,\"submission_client\":\"FyPlayer\",\"submission_client_version\":\"${com.convx.music.BuildConfig.VERSION_NAME}\"}}}"
                 val listensJson = "[$trackMetadata]"
                 val bodyJson = "{\"listen_type\":\"playing_now\",\"payload\":$listensJson}"
                 Timber.tag(logTag).d("submitPlayingNow JSON: %s", bodyJson)
@@ -53,7 +53,7 @@ object ListenBrainzManager {
                         .post(body)
                         .addHeader("Content-Type", "application/json")
                         .addHeader("Authorization", "Token $token")
-                        .addHeader("User-Agent", "ConvxMusic/1.5")
+                        .addHeader("User-Agent", "FyPlayer/${com.convx.music.BuildConfig.VERSION_NAME}")
                         .build()
 
                 httpClient.newCall(request).execute().use { resp ->
@@ -104,7 +104,7 @@ object ListenBrainzManager {
                     artistNames,
                 )}\",\"track_name\":\"${escapeJson(
                     title,
-                )}\",${releasePart}\"additional_info\":{\"duration_ms\":$durationMs,\"start_ms\":$startMs,\"end_ms\":$endMs,\"submission_client\":\"Convx Music\",\"submission_client_version\":\"1.5\"}}}"
+                )}\",${releasePart}\"additional_info\":{\"duration_ms\":$durationMs,\"start_ms\":$startMs,\"end_ms\":$endMs,\"submission_client\":\"FyPlayer\",\"submission_client_version\":\"${com.convx.music.BuildConfig.VERSION_NAME}\"}}}"
                 val listensJson = "[$trackMetadataSingle]"
                 val bodyJson = "{\"listen_type\":\"single\",\"payload\":$listensJson}"
                 Timber.tag(logTag).d("submitFinished JSON: %s", bodyJson)
@@ -117,7 +117,7 @@ object ListenBrainzManager {
                         .post(body)
                         .addHeader("Content-Type", "application/json")
                         .addHeader("Authorization", "Token $token")
-                        .addHeader("User-Agent", "ConvxMusic/1.5")
+                        .addHeader("User-Agent", "FyPlayer/${com.convx.music.BuildConfig.VERSION_NAME}")
                         .build()
 
                 httpClient.newCall(request).execute().use { resp ->
@@ -139,6 +139,26 @@ object ListenBrainzManager {
             } catch (ex: Exception) {
                 Timber.tag(logTag).e(ex, "submitFinished failed")
                 false
+            }
+        }
+    }
+
+    suspend fun validateToken(token: String): Result<String> = withContext(Dispatchers.IO) {
+        val clean = token.trim()
+        if (clean.isEmpty()) return@withContext Result.failure(IllegalArgumentException("Enter a ListenBrainz user token"))
+        runCatching {
+            val request = Request.Builder()
+                .url("https://api.listenbrainz.org/1/validate-token")
+                .get()
+                .addHeader("Authorization", "Token $clean")
+                .addHeader("User-Agent", "FyPlayer/${com.convx.music.BuildConfig.VERSION_NAME}")
+                .build()
+            httpClient.newCall(request).execute().use { resp ->
+                val raw = resp.body.string()
+                if (!resp.isSuccessful) error("HTTP ${resp.code}")
+                val json = org.json.JSONObject(raw)
+                if (!json.optBoolean("valid", false)) error(json.optString("message", "Invalid token"))
+                json.optString("user_name", "Verified")
             }
         }
     }
