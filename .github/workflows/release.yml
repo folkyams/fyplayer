@@ -261,7 +261,11 @@ jobs:
               ;;
           esac
 
-          ./gradlew "${TASKS[@]}" -PgithubUpdater=true --no-daemon --stacktrace
+          ./gradlew "${TASKS[@]}" \
+            -PgithubUpdater=true \
+            -Dorg.gradle.jvmargs="-Xmx5120m -XX:+UseParallelGC" \
+            -Dkotlin.daemon.jvmargs="-Xmx4096m" \
+            --no-daemon --stacktrace
 
       - name: Collect & rename APKs with checksums
         id: apks

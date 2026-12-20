@@ -25,7 +25,9 @@ pluginManagement {
 
     repositories {
         google()
+        maven { setUrl("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
+        maven { setUrl("https://maven.aliyun.com/repository/public") }
         gradlePluginPortal()
     }
 }
@@ -35,6 +37,7 @@ dependencyResolutionManagement {
 
     repositories {
         google()
+        maven { setUrl("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
         maven { setUrl("https://jitpack.io") }
         maven { setUrl("https://maven.aliyun.com/repository/public") }
