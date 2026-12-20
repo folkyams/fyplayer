@@ -24,14 +24,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -312,7 +312,7 @@ fun TvLibraryScreen(
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Rounded.Sort, contentDescription = null, tint = palette.textPrimary, modifier = Modifier.size(16.dp))
+                    Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = null, tint = palette.textPrimary, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(sortMode.label, fontFamily = FyInterFont, fontSize = 13.sp, color = palette.textPrimary)
                 }
@@ -446,7 +446,7 @@ fun TvLibraryScreen(
                                 .padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.Rounded.PlaylistPlay, contentDescription = null, tint = palette.accent, modifier = Modifier.size(28.dp))
+                            Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, contentDescription = null, tint = palette.accent, modifier = Modifier.size(28.dp))
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(pl.playlist.name, fontFamily = FyInterFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)

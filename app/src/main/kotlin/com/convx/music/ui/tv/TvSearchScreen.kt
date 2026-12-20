@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MusicNote
@@ -246,7 +247,7 @@ fun TvSearchScreen(
                 item { SectionHeading("Playlists (${matchedPlaylists.size})", palette) }
                 items(matchedPlaylists, key = { "pl_${it.id}" }) { pl ->
                     SimpleSearchRow(
-                        icon = Icons.Rounded.PlaylistPlay,
+                        icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
                         title = pl.playlist.name,
                         subtitle = "${pl.songCount} tracks",
                         palette = palette,

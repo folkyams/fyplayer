@@ -22,15 +22,15 @@ on:
           - release
           - test
       abi:
-        description: "Target APK ABI flavor to build"
+        description: "Target APK ABI flavor ('all' builds arm32 for Google TV + arm64 + universal)"
         required: true
         type: choice
-        default: "universal"
+        default: "all"
         options:
-          - universal
-          - arm64
-          - arm32
           - all
+          - arm32
+          - arm64
+          - universal
       changelog:
         description: "Changelog notes (the workflow automatically puts VERSION(BUILD) on the first line)."
         required: false

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Lyrics
@@ -225,7 +226,7 @@ fun TvMiniPlayerBar(
             ) {
                 MiniIconButton(icon = Icons.Rounded.Lyrics, description = "Lyrics", tint = palette.textSecondary, palette = palette, onClick = onOpenLyrics)
                 Spacer(Modifier.width(4.dp))
-                MiniIconButton(icon = Icons.Rounded.QueueMusic, description = "Queue", tint = palette.textSecondary, palette = palette, onClick = onOpenQueue)
+                MiniIconButton(icon = Icons.AutoMirrored.Rounded.QueueMusic, description = "Queue", tint = palette.textSecondary, palette = palette, onClick = onOpenQueue)
                 Spacer(Modifier.width(4.dp))
                 MiniIconButton(icon = Icons.Rounded.Cast, description = "Connect", tint = palette.textSecondary, palette = palette, onClick = onOpenCast)
                 Spacer(Modifier.width(4.dp))
